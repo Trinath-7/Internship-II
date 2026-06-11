@@ -1,0 +1,66 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+@layer base {
+  body {
+    @apply bg-[#070a13] text-gray-100 font-body overflow-hidden h-screen w-screen;
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(6, 182, 212, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.04) 0%, transparent 40%);
+  }
+
+  /* Custom styled scrollbars */
+  ::-webkit-scrollbar {
+    @apply w-[6px] h-[6px];
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-white/10 rounded-full hover:bg-cyber-primary;
+  }
+}
+
+@layer components {
+  /* Premium Cyber Glassmorphism Utility */
+  .glass-card {
+    @apply bg-[#0d1426]/45 border border-white/5 backdrop-blur-[16px] rounded-2xl shadow-2xl transition-all duration-300;
+  }
+  
+  .glass-card-hover {
+    @apply hover:bg-[#141e3a]/60 hover:border-cyber-primary/30 hover:shadow-cyan;
+  }
+
+  /* Form Fields */
+  .input-field {
+    @apply bg-white/[0.03] border border-white/5 rounded-lg px-4 py-2 text-white outline-none transition-all duration-200 focus:border-cyber-primary focus:bg-white/[0.05];
+  }
+
+  /* Neon Glow Badges */
+  .glow-badge-cyan {
+    @apply bg-cyber-primary/10 text-cyber-primary border border-cyber-primary/20 shadow-cyan/10;
+  }
+  .glow-badge-red {
+    @apply bg-cyber-danger/10 text-cyber-danger border border-cyber-danger/20 shadow-red/10;
+  }
+  .glow-badge-purple {
+    @apply bg-cyber-secondary/10 text-cyber-secondary border border-cyber-secondary/20 shadow-purple/10;
+  }
+  .glow-badge-amber {
+    @apply bg-cyber-warning/10 text-cyber-warning border border-cyber-warning/20;
+  }
+}
+
+/* Hazard flashing border animations */
+@keyframes hazardBorder {
+  0%, 100% { border-color: rgba(239, 68, 68, 0.1); box-shadow: inset 0 0 10px rgba(239,68,68,0.1); }
+  50% { border-color: rgba(239, 68, 68, 0.8); box-shadow: inset 0 0 25px rgba(239,68,68,0.3); }
+}
+
+.active-hazard-border {
+  animation: hazardBorder 0.8s ease infinite;
+}

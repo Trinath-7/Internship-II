@@ -1,0 +1,24 @@
+{
+  "name": "traffivision-backend",
+  "version": "1.0.0",
+  "description": "Intelligent vision-based Traffic Enforcement and Accident Detection Backend Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "frontend:dev": "npm run dev --prefix frontend",
+    "frontend:build": "npm run build --prefix frontend"
+  },
+  "keywords": [
+    "traffic",
+    "vision",
+    "enforcement",
+    "accident-detection"
+  ],
+  "author": "TraffiVision team",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

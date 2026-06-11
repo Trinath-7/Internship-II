@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        // Redirect browser console errors to the server log for debugging
+        window.onerror = function(message, source, lineno, colno, error) {
+            const errorMsg = `${message} at ${source}:${lineno}:${colno}`;
+            fetch('/api/logs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ level: 'error', message: errorMsg })
+            }).catch(() => {});
+            return false;
+        };
+        
+        const originalConsoleError = console.error;
+        console.error = function(...args) {
+            originalConsoleError.apply(console, args);
+            const msg = args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : arg).join(' ');
+            fetch('/api/logs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ level: 'console-error', message: msg })
+            }).catch(() => {});
+        };
+    </script>
+    <title>TraffiVision - Intelligent Traffic Enforcement & Accident Detection System</title>
+    <!-- CSS File Link -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- Chart.js for beautiful analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <div class="logo-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <circle cx="12" cy="11" r="3"/>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <h1>TraffiVision</h1>
+                    <span>AI Enforcement</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <a class="nav-item active" id="nav-dashboard" onclick="switchView('dashboard')">
+                    <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="9"></rect>
+                        <rect x="14" y="3" width="7" height="5"></rect>
+                        <rect x="14" y="12" width="7" height="9"></rect>
+                        <rect x="3" y="16" width="7" height="5"></rect>
+                    </svg>
+                    Dashboard
+                </a>
+                <a class="nav-item" id="nav-enforcement" onclick="switchView('enforcement')">
+                    <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    Enforcement Logs
+                </a>
+                <a class="nav-item" id="nav-accidents" onclick="switchView('accidents')">
+                    <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    Accident Board
+                </a>
+                <a class="nav-item" id="nav-analytics" onclick="switchView('analytics')">
+                    <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    Analytics Suite
+                </a>
+                <a class="nav-item" id="nav-clips" onclick="switchView('clips')">
+                    <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                        <path d="M23 7l-7 5 7 5V7z"></path>
+                        <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                        <circle cx="8" cy="12" r="2"></circle>
+                    </svg>
+                    CCTV Clip Library
+                </a>
+                <a class="nav-item" id="nav-registrations" onclick="switchView('registrations')">
+                    <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="4"></line>
+                        <line x1="8" y1="2" x2="8" y2="4"></line>
+                        <circle cx="9" cy="10" r="2"></circle>
+                        <line x1="7" y1="15" x2="17" y2="15"></line>
+                        <line x1="13" y1="9" x2="17" y2="9"></line>
+                        <line x1="13" y1="12" x2="17" y2="12"></line>
+                    </svg>
+                    Registration Lookup
+                </a>
+            </nav>
+
+            <div class="system-status-card">
+                <div class="status-row">
+                    <span class="status-label">AI Inference</span>
+                    <span class="status-value"><span class="status-dot pulsing"></span> ACTIVE</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">Active Cameras</span>
+                    <span class="status-value" id="sidebar-active-cams">4 / 4</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">Frame Rate</span>
+                    <span class="status-value" id="sidebar-fps">30.4 FPS</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h2 id="view-title">Command Center Dashboard</h2>
+                </div>
+                <div class="header-controls">
+                    <div class="live-indicator">
+                        <span class="live-dot"></span> FEED SIMULATION ACTIVE
+                    </div>
+                    <div class="system-time" id="clock">12:00:00 PM</div>
+                </div>
+            </header>
+
+            <!-- Real-Time Accident Banner (Shows globally when an accident happens) -->
+            <div class="accident-banner" id="global-accident-banner">
+                <div class="accident-banner-left">
+                    <div class="accident-banner-icon">
+                        <svg viewBox="0 0 24 24" stroke-width="2.5">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div class="accident-banner-text">
+                        <h4>CRITICAL: HIGH-IMPACT VEHICLE COLLISION DETECTED</h4>
+                        <p id="accident-banner-details">Junction 4 (Main St. & Broad St.) • Severity Score: 87% • Lane 2 Blocked</p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-secondary" id="btn-view-accident-proof" onclick="viewLatestAccidentProof()" style="background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15); display: flex; align-items: center; gap: 8px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        View Live Proof
+                    </button>
+                    <button class="btn-danger" id="btn-dispatch-emergency" onclick="dispatchEmergencyServices()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                        Dispatch Emergency Services
+                    </button>
+                </div>
+            </div>
+
+            <!-- VIEW 1: MAIN DASHBOARD VIEW -->
+            <div class="dashboard-viewport active-view" id="view-dashboard">
+                <!-- KPI Block -->
+                <div class="kpi-container">
+                    <div class="kpi-card cyan" style="cursor: pointer;" onclick="showFinesBreakdownModal()" title="Click to view breakdown of fines by violation type">
+                        <div class="kpi-icon-wrapper">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </div>
+                        <div class="kpi-info">
+                            <h4>Enforced Fines</h4>
+                            <div class="kpi-value" id="kpi-fines">12,450 INR</div>
+                            <div class="kpi-trend up">↑ 14% vs yesterday</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card purple">
+                        <div class="kpi-icon-wrapper">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                        </div>
+                        <div class="kpi-info">
+                            <h4>Active Cameras</h4>
+                            <div class="kpi-value">4 / 4</div>
+                            <div class="kpi-trend up">100% Uptime</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card amber">
+                        <div class="kpi-icon-wrapper">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                            </svg>
+                        </div>
+                        <div class="kpi-info">
+                            <h4>Violations Caught</h4>
+                            <div class="kpi-value" id="kpi-violations">48</div>
+                            <div class="kpi-trend up">↑ 4 incidents today</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card red">
+                        <div class="kpi-icon-wrapper">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                        </div>
+                        <div class="kpi-info">
+                            <h4>Accidents Detected</h4>
+                            <div class="kpi-value" id="kpi-accidents">1</div>
+                            <div class="kpi-trend down">Resolved: 100%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Layout Grid -->
+                <div class="dashboard-grid">
+                    <!-- Camera Feed Panel -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+                                    <path d="M23 7l-7 5 7 5V7z"></path>
+                                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                                </svg>
+                                <h3 id="feed-title">Live Vision Feed: Junction 4 (Main St. Intersection)</h3>
+                            </div>
+                            <div class="card-header-actions">
+                                <div class="feed-controls">
+                                    <button class="btn-pill active" id="cam-btn-1" onclick="selectCamera(1)">Junction 4 (North)</button>
+                                    <button class="btn-pill" id="cam-btn-2" onclick="selectCamera(2)">Junction 4 (South)</button>
+                                    <button class="btn-pill" id="cam-btn-3" onclick="selectCamera(3)">Highway 101</button>
+                                    <button class="btn-pill" id="cam-btn-4" onclick="selectCamera(4)">School Zone</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="feed-viewport-wrapper">
+                                <div class="hud-violation-flash" id="violation-hud-flash"></div>
+                                <canvas id="simulationCanvas"></canvas>
+                                <div class="feed-hud-overlay">
+                                    <div class="hud-item" id="hud-cam-name">CAM04 • JN4 MAIN-BROAD</div>
+                                    <div class="hud-right">
+                                        <div class="hud-item" id="hud-cam-status">LIVE AI: ACTIVE</div>
+                                        <div class="hud-item" id="hud-cam-speed-limit">LIMIT: 60 KM/H</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Simulation Action Trigger Controls (Manual simulation trigger for testing and showcasing) -->
+                            <div style="margin-top: 16px; display: flex; gap: 10px; justify-content: flex-start; align-items: center;">
+                                <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Manual Trigger:</span>
+                                <button class="btn-pill" onclick="triggerManualViolation('speeding')">Speeding Car</button>
+                                <button class="btn-pill" onclick="triggerManualViolation('redlight')">Red Light Runner</button>
+                                <button class="btn-pill" onclick="triggerManualViolation('nohelmet')">No Helmet Bike</button>
+                                <button class="btn-pill" onclick="triggerManualAccident()" style="border-color: rgba(239, 68, 68, 0.4); color: #ef4444;">Trigger Accident</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Event Log Sidebar -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="9" y1="9" x2="15" y2="9"></line>
+                                    <line x1="9" y1="13" x2="15" y2="13"></line>
+                                    <line x1="9" y1="17" x2="15" y2="17"></line>
+                                </svg>
+                                <h3>AI Violation Log</h3>
+                            </div>
+                            <span class="live-indicator" style="background: rgba(6,182,212,0.1); color: var(--color-primary); border-color: rgba(6,182,212,0.2);">REAL-TIME</span>
+                        </div>
+                        <div class="card-body event-log-container">
+                            <div class="event-list" id="dashboard-event-list">
+                                <!-- Populated dynamically by app.js -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: ENFORCEMENT LOGS VIEW -->
+            <div class="dashboard-viewport" id="view-enforcement">
+                <div class="glass-card table-card">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                            </svg>
+                            <h3>E-Challan Enforcements Log</h3>
+                        </div>
+                        <div class="card-header-actions" style="display: flex; gap: 10px; align-items: center;">
+                            <button class="btn-primary" onclick="exportEnforcementLogToCSV()" style="padding: 6px 12px; font-size: 12px; height: 32px; display: flex; align-items: center; gap: 6px; background: rgba(6, 182, 212, 0.12); border: 1px solid var(--border-color-active); color: var(--color-primary); box-shadow: none;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                Export CSV
+                            </button>
+                            <input type="text" class="input-field" placeholder="Search Plate Number..." id="enforcement-search" oninput="filterEnforcementTable()" style="padding: 6px 12px; font-size: 12px;">
+                        </div>
+                    </div>
+                    <div class="card-body table-scroller">
+                        <table class="custom-table" id="enforcement-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Vehicle Plate</th>
+                                    <th>Type</th>
+                                    <th>Offense</th>
+                                    <th>Value Detected</th>
+                                    <th>Challan (Fine)</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="enforcement-table-body">
+                                <!-- Populated dynamically by app.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: ACCIDENT BOARD VIEW -->
+            <div class="dashboard-viewport" id="view-accidents">
+                <div class="analytics-grid" style="margin-bottom: 24px;">
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3>Accident Log & Telemetry</h3>
+                        </div>
+                        <div class="card-body table-scroller" style="max-height: 280px;">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Junction</th>
+                                        <th>Timestamp</th>
+                                        <th>Impact Severity</th>
+                                        <th>Vehicles Involved</th>
+                                        <th>Dispatch Status</th>
+                                        <th>Visual Proof</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="accident-log-body">
+                                    <!-- Dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3>Accident Prevention Metrics</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-wrapper">
+                                <canvas id="accidentTrendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 4: ANALYTICS SUITE VIEW -->
+            <div class="dashboard-viewport" id="view-analytics">
+                <div class="analytics-grid" style="grid-template-columns: 1fr 1.5fr; margin-bottom: 24px;">
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <h3>Vehicle Class Distribution</h3>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-wrapper">
+                                <canvas id="vehicleDistributionChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <h3>Hourly Traffic Volume vs Capacity</h3>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-wrapper">
+                                <canvas id="trafficVolumeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3>Hourly Enforcement Violation Trends</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-wrapper" style="height: 280px;">
+                            <canvas id="violationTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 5: CCTV CLIPS LIBRARY -->
+            <div class="dashboard-viewport" id="view-clips">
+                <div class="clips-layout">
+                    <!-- CCTV Preview Player -->
+                    <div class="glass-card clips-player-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+                                    <path d="M23 7l-7 5 7 5V7z"></path>
+                                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                                </svg>
+                                <h3 id="clips-player-title">CCTV Archive Player</h3>
+                            </div>
+                            <span class="live-indicator" id="clips-player-status" style="background: rgba(245,158,11,0.1); color: var(--color-warning); border-color: rgba(245,158,11,0.2);">NO CLIP LOADED</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="feed-viewport-wrapper" style="height: 300px; background-color: #050914;">
+                                <div class="hud-violation-flash" id="clips-hud-flash"></div>
+                                <canvas id="clips-video-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
+                                <div class="feed-hud-overlay">
+                                    <div class="hud-item" id="clips-hud-cam-name">ARCHIVE PLAYBACK</div>
+                                    <div class="hud-right">
+                                        <div class="hud-item" id="clips-hud-cam-status">STATUS: IDLE</div>
+                                    </div>
+                                </div>
+                                <div class="canvas-record-overlay" id="clips-record-overlay" style="display: none;">
+                                    <div class="rec-dot"></div>
+                                    <span id="clips-record-text">EXPORTING CLIP... 0%</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Player Controls -->
+                            <div class="video-controls-bar" style="margin-top: 14px; position: static; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 12px; display: flex; align-items: center; gap: 12px;">
+                                <button class="video-control-btn play-pause-btn" id="clips-video-play-btn" onclick="togglePlayPause('clips')" disabled style="opacity: 0.5;">
+                                    <svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                                    <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display: none;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                                </button>
+                                <input type="range" class="video-timeline" id="clips-video-timeline" min="0" max="180" value="0" disabled style="opacity: 0.5; flex-grow: 1;" oninput="scrubVideo('clips', this.value)">
+                                <button class="video-control-btn speed-btn" id="clips-video-speed-btn" onclick="toggleSpeed('clips')" disabled style="opacity: 0.5;">1.0x</button>
+                                <button class="video-control-btn overlay-btn active" id="clips-video-overlay-btn" onclick="toggleAIOverlay('clips')" title="Toggle AI Bounding Boxes" disabled style="opacity: 0.5;">AI</button>
+                            </div>
+
+                            <!-- Meta details under the player -->
+                            <div class="clip-details-panel" id="clips-details-panel" style="margin-top: 16px; display: none;">
+                                <div class="challan-data-grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                                    <div class="challan-data-item">
+                                        <h5>Source ID</h5>
+                                        <p id="clips-meta-id">-</p>
+                                    </div>
+                                    <div class="challan-data-item">
+                                        <h5>Incident Type</h5>
+                                        <p id="clips-meta-type">-</p>
+                                    </div>
+                                    <div class="challan-data-item">
+                                        <h5>Details</h5>
+                                        <p id="clips-meta-details">-</p>
+                                    </div>
+                                    <div class="challan-data-item">
+                                        <h5>Target Vehicle/Severity</h5>
+                                        <p id="clips-meta-target">-</p>
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 10px;">
+                                    <button class="btn-primary" id="btn-download-selected-clip" onclick="downloadCCTVClip('clips')" style="flex: 1; justify-content: center; height: 42px;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                            <polyline points="7 10 12 15 17 10"></polyline>
+                                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                                        </svg>
+                                        Download CCTV Clip (.webm)
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div id="clips-placeholder-text" style="text-align: center; padding: 40px; color: var(--text-dark); font-size: 13px;">
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin: 0 auto 12px; display: block; opacity: 0.5;">
+                                    <path d="M23 7l-7 5 7 5V7z"></path>
+                                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                                </svg>
+                                Select any clip from the archive to load the player
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right lists container -->
+                    <div class="clips-sidebar-cards" style="display: flex; flex-direction: column; gap: 24px;">
+                        <!-- Available Clips List -->
+                        <div class="glass-card" style="flex: 1;">
+                            <div class="card-header">
+                                <div class="card-title-group">
+                                    <h3>Available CCTV Clips</h3>
+                                </div>
+                                <span class="hud-item" id="clips-available-count">0 Clips</span>
+                            </div>
+                            <div class="card-body event-log-container" style="max-height: 250px;">
+                                <div class="event-list" id="clips-archive-list">
+                                    <!-- Populated dynamically by app.js -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Download History -->
+                        <div class="glass-card" style="flex: 1.2;">
+                            <div class="card-header">
+                                <div class="card-title-group">
+                                    <h3>Export & Download History</h3>
+                                </div>
+                            </div>
+                            <div class="card-body table-scroller" style="max-height: 250px; padding: 0;">
+                                <table class="custom-table" style="margin: 0;">
+                                    <thead>
+                                        <tr>
+                                            <th>Clip ID</th>
+                                            <th>Timestamp</th>
+                                            <th>Type</th>
+                                            <th>Target Details</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="clips-history-table-body">
+                                        <!-- Dynamic download history logs -->
+                                        <tr>
+                                            <td colspan="5" style="text-align: center; color: var(--text-dark); padding: 24px; font-size: 12px;">No downloaded clips recorded.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 6: TELANGANA RTA REGISTRATION LOOKUP -->
+            <div class="dashboard-viewport" id="view-registrations">
+                <div class="registrations-layout">
+                    <!-- Search Controls -->
+                    <div class="glass-card lookup-search-card" style="grid-column: 1 / span 2; padding: 24px; margin-bottom: 24px;">
+                        <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 600; margin-bottom: 12px; color: var(--color-primary);">Telangana RTA Vehicle Database Lookup</h3>
+                        <div style="display: flex; gap: 12px;">
+                            <input type="text" class="input-field" placeholder="Enter Registration Number (e.g. TS 09 EU 4029)..." id="rta-search-input" style="flex-grow: 1; font-family: monospace; text-transform: uppercase; font-size: 15px; font-weight: 700; letter-spacing: 0.5px; height: 46px;">
+                            <button class="btn-primary" onclick="searchRTAVehicle()" style="padding: 0 24px; font-size: 14px; height: 46px; justify-content: center;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right: 6px;">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                Lookup Vehicle
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Side-by-Side Content Area (Grid Layout) -->
+                    <div style="display: grid; grid-template-columns: 1.2fr 1.5fr; gap: 24px; width: 100%;">
+                        <!-- RC Smart-Card Container -->
+                        <div class="glass-card rta-card-panel" id="rta-card-container" style="display: none;">
+                            <div class="card-header" style="background: linear-gradient(135deg, rgba(6,182,212,0.1), rgba(13,20,38,0.8)); border-bottom: 1px solid var(--border-color);">
+                                <h3>Government of Telangana • Registration Certificate</h3>
+                                <span class="live-indicator" style="background: rgba(16,185,129,0.1); color: var(--color-success); border-color: rgba(16,185,129,0.2);">VERIFIED RTA RECORD</span>
+                            </div>
+                            <div class="card-body" style="padding: 24px; display: flex; flex-direction: column; gap: 20px;">
+                                <!-- RC Visual Design Card -->
+                                <div class="telangana-rc-card">
+                                    <div class="rc-watermark">TS</div>
+                                    <div class="rc-header">
+                                        <div class="rc-state">TELANGANA STATE ROAD TRANSPORT AUTHORITY</div>
+                                        <div class="rc-title">FORM 23 - REGISTRATION CERTIFICATE</div>
+                                    </div>
+                                    <div class="rc-chip-row">
+                                        <div class="rc-gold-chip"></div>
+                                        <div class="rc-plate-display" id="rc-card-plate">TS 09 EU 4029</div>
+                                    </div>
+                                    <div class="rc-data-lines">
+                                        <div class="rc-data-row">
+                                            <span class="rc-label">NAME</span>
+                                            <span class="rc-val" id="rc-card-owner">K. Kalyan Chakravarthy</span>
+                                        </div>
+                                        <div class="rc-data-row">
+                                            <span class="rc-label">S/O, D/O</span>
+                                            <span class="rc-val" id="rc-card-father">Srinivas Rao</span>
+                                        </div>
+                                        <div class="rc-data-row">
+                                            <span class="rc-label">ADDRESS</span>
+                                            <span class="rc-val" id="rc-card-address">Road No. 12, Jubilee Hills, Hyderabad</span>
+                                        </div>
+                                    </div>
+                                    <div class="rc-footer">
+                                        <span>REG DATE: <strong id="rc-card-date">12-May-2022</strong></span>
+                                        <span>RTA ID: <strong id="rc-card-id">TS-4029-45</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vehicle specs grid & compliance checklist -->
+                        <div class="glass-card rta-card-panel" id="rta-details-container" style="display: none;">
+                            <div class="card-header" style="border-bottom: 1px solid var(--border-color);">
+                                <h3>Vehicle Specifications & Compliance</h3>
+                            </div>
+                            <div class="card-body" style="padding: 24px;">
+                                <div class="challan-data-grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 20px;">
+                                    <div class="challan-data-item">
+                                        <h5>Make & Model</h5>
+                                        <p id="rta-meta-model">-</p>
+                                    </div>
+                                    <div class="challan-data-item">
+                                        <h5>Vehicle Class</h5>
+                                        <p id="rta-meta-class">-</p>
+                                    </div>
+                                    <div class="challan-data-item">
+                                        <h5>Fuel Type</h5>
+                                        <p id="rta-meta-fuel">-</p>
+                                    </div>
+                                    <div class="challan-data-item">
+                                        <h5>Insurance Expiry</h5>
+                                        <p id="rta-meta-insurance">-</p>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; gap: 12px; margin-bottom: 24px;">
+                                    <div class="compliance-badge" id="badge-compliance-insurance">
+                                        <span>Insurance</span>
+                                        <strong id="compliance-text-insurance">VALID</strong>
+                                    </div>
+                                    <div class="compliance-badge" id="badge-compliance-pollution">
+                                        <span>Pollution (PUC)</span>
+                                        <strong id="compliance-text-pollution">ACTIVE</strong>
+                                    </div>
+                                    <div class="compliance-badge" id="badge-compliance-tax">
+                                        <span>Road Tax</span>
+                                        <strong id="compliance-text-tax">PAID</strong>
+                                    </div>
+                                </div>
+
+                                <div style="border-top: 1px solid var(--border-color); padding-top: 16px;">
+                                    <h4 style="font-size: 13px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px;">Active Enforcements & Challan History</h4>
+                                    <div id="rta-violations-list" style="display: flex; flex-direction: column; gap: 8px;">
+                                        <!-- Populated dynamically -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Placeholder text when no search conducted -->
+                    <div class="glass-card" id="rta-placeholder" style="grid-column: 1 / span 2; padding: 60px; text-align: center; color: var(--text-dark);">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin: 0 auto 16px; display: block; opacity: 0.5;">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <circle cx="9" cy="10" r="2"></circle>
+                            <line x1="13" y1="9" x2="17" y2="9"></line>
+                            <line x1="13" y1="12" x2="17" y2="12"></line>
+                        </svg>
+                        <h4 style="font-size: 15px; font-weight: 500; color: var(--text-muted); margin-bottom: 4px;">RTA Vehicle Registry Lookup</h4>
+                        <p style="font-size: 12px; max-width: 420px; margin: 0 auto;">Search any license plate above to query vehicle ownership, mechanical specs, compliance validity, and active challan history from the Telangana Road Transport Authority registry.</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL 1: E-CHALLAN MODAL (Shows fine tickets) -->
+    <div class="modal-overlay" id="challan-modal">
+        <div class="challan-ticket-card">
+            <div class="challan-header">
+                <div class="challan-logo">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    <div>
+                        <h4>TraffiVision AI</h4>
+                        <span>DEPARTMENT OF TRAFFIC ENFORCEMENT</span>
+                    </div>
+                </div>
+                <div class="challan-badge">E-Challan Fine</div>
+            </div>
+            <div class="challan-body">
+                <div class="evidence-tabs">
+                    <button class="tab-btn active" id="challan-tab-snapshot" onclick="switchEvidenceTab('challan', 'snapshot')">📷 Snapshot Proof</button>
+                    <button class="tab-btn" id="challan-tab-video" onclick="switchEvidenceTab('challan', 'video')">📹 CCTV Video Clip</button>
+                </div>
+                
+                <div class="challan-visual-proof" id="challan-snapshot-container">
+                    <canvas class="challan-snapshot-canvas" id="challan-snapshot-canvas"></canvas>
+                    <div class="challan-visual-overlay-data" id="challan-snapshot-telemetry">SPEED: 84 KM/H • CAM04 • JN4</div>
+                </div>
+
+                <div class="challan-visual-proof" id="challan-video-container" style="display: none;">
+                    <canvas class="challan-snapshot-canvas" id="challan-video-canvas"></canvas>
+                    <div class="challan-visual-overlay-data" id="challan-video-telemetry" style="bottom: 50px;">LIVE PLAYBACK</div>
+                    <div class="canvas-record-overlay" id="challan-record-overlay" style="display: none;">
+                        <div class="rec-dot"></div>
+                        <span id="challan-record-text">EXPORTING CLIP... 0%</span>
+                    </div>
+                    <div class="video-controls-bar">
+                        <button class="video-control-btn play-pause-btn" id="challan-video-play-btn" onclick="togglePlayPause('challan')">
+                            <svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                            <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display: none;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        </button>
+                        <input type="range" class="video-timeline" id="challan-video-timeline" min="0" max="180" value="0" oninput="scrubVideo('challan', this.value)">
+                        <button class="video-control-btn speed-btn" id="challan-video-speed-btn" onclick="toggleSpeed('challan')">1.0x</button>
+                        <button class="video-control-btn overlay-btn active" id="challan-video-overlay-btn" onclick="toggleAIOverlay('challan')" title="Toggle AI Bounding Boxes">AI</button>
+                        <button class="video-control-btn download-btn" id="challan-video-download-btn" onclick="downloadCCTVClip('challan')" title="Download CCTV Clip" style="color: var(--color-primary); border-color: rgba(6, 182, 212, 0.3); margin-left: auto;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="challan-data-grid">
+                    <div class="challan-data-item">
+                        <h5>Challan Reference</h5>
+                        <p id="challan-ref-id">CH-94820</p>
+                    </div>
+                    <div class="challan-data-item">
+                        <h5>Violation Timestamp</h5>
+                        <p id="challan-timestamp">2026-05-06 13:42:10</p>
+                    </div>
+                    <div class="challan-data-item">
+                        <h5>Vehicle License Plate</h5>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <p id="challan-plate" style="margin: 0;">TS 09 EU 4012</p>
+                            <button onclick="lookupVehiclePlateFromModal('challan')" style="background: rgba(6, 182, 212, 0.15); border: 1px solid rgba(6, 182, 212, 0.3); color: var(--color-primary); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; cursor: pointer; text-transform: uppercase;">🔍 Lookup</button>
+                        </div>
+                    </div>
+                    <div class="challan-data-item">
+                        <h5>Violation Offense</h5>
+                        <p id="challan-offense">Speed Limit Infraction</p>
+                    </div>
+                </div>
+                <div class="challan-fine-display">
+                    <span class="challan-fine-title">Calculated Penalty Fee</span>
+                    <span class="challan-fine-amount" id="challan-fine-value">1,000 INR</span>
+                </div>
+                <div class="challan-actions">
+                    <button class="btn-secondary" onclick="closeChallanModal()">Cancel</button>
+                    <button class="btn-primary" onclick="submitChallanFine()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        Approve & Issue Fine
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: ACCIDENT PROOF IMAGE MODAL -->
+    <div class="modal-overlay" id="accident-image-modal">
+        <div class="challan-ticket-card" style="border-color: rgba(239, 68, 68, 0.4); box-shadow: 0 24px 64px rgba(0,0,0,0.6), var(--glow-red);">
+            <div class="challan-header" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(13, 20, 38, 0.8));">
+                <div class="challan-logo">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-danger)" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    </svg>
+                    <div>
+                        <h4 style="color: var(--color-danger);">Accident Visual Proof</h4>
+                        <span style="color: var(--text-muted);">AI COLLISION EVIDENCE snapshot</span>
+                    </div>
+                </div>
+                <div class="challan-badge" style="background: var(--color-danger);">CRITICAL ALERT</div>
+            </div>
+            <div class="challan-body">
+                <div class="evidence-tabs">
+                    <button class="tab-btn active" id="accident-tab-snapshot" onclick="switchEvidenceTab('accident', 'snapshot')">📷 Snapshot Proof</button>
+                    <button class="tab-btn" id="accident-tab-video" onclick="switchEvidenceTab('accident', 'video')">📹 CCTV Video Clip</button>
+                </div>
+
+                <div class="challan-visual-proof" id="accident-snapshot-container" style="height: 240px;">
+                    <img id="accident-proof-image" src="" alt="Accident Evidence" style="width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 8px;">
+                    <div class="challan-visual-overlay-data" id="accident-proof-telemetry" style="color: var(--color-danger);">CAM04 • JN4 MAIN-BROAD • IMPACT SEVERITY: 87%</div>
+                </div>
+
+                <div class="challan-visual-proof" id="accident-video-container" style="height: 240px; display: none;">
+                    <canvas class="challan-snapshot-canvas" id="accident-video-canvas"></canvas>
+                    <div class="challan-visual-overlay-data" id="accident-video-telemetry" style="color: var(--color-danger); bottom: 50px;">LIVE PLAYBACK</div>
+                    <div class="canvas-record-overlay" id="accident-record-overlay" style="display: none;">
+                        <div class="rec-dot"></div>
+                        <span id="accident-record-text">EXPORTING CLIP... 0%</span>
+                    </div>
+                    <div class="video-controls-bar">
+                        <button class="video-control-btn play-pause-btn" id="accident-video-play-btn" onclick="togglePlayPause('accident')">
+                            <svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                            <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display: none;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        </button>
+                        <input type="range" class="video-timeline" id="accident-video-timeline" min="0" max="180" value="0" oninput="scrubVideo('accident', this.value)">
+                        <button class="video-control-btn speed-btn" id="accident-video-speed-btn" onclick="toggleSpeed('accident')">1.0x</button>
+                        <button class="video-control-btn overlay-btn active" id="accident-video-overlay-btn" onclick="toggleAIOverlay('accident')" title="Toggle AI Bounding Boxes">AI</button>
+                        <button class="video-control-btn download-btn" id="accident-video-download-btn" onclick="downloadCCTVClip('accident')" title="Download CCTV Clip" style="color: var(--color-danger); border-color: rgba(239, 68, 68, 0.3); margin-left: auto;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="challan-data-grid" style="margin-bottom: 16px;">
+                    <div class="challan-data-item">
+                        <h5>Incident ID</h5>
+                        <p id="accident-modal-id">ACC-01</p>
+                    </div>
+                    <div class="challan-data-item">
+                        <h5>Collision Time</h5>
+                        <p id="accident-modal-timestamp">12:15:30 PM</p>
+                    </div>
+                    <div class="challan-data-item">
+                        <h5>Location</h5>
+                        <p id="accident-modal-junction">Junction 4 (Main St & Broad St)</p>
+                    </div>
+                    <div class="challan-data-item">
+                        <h5>Involved Vehicles</h5>
+                        <p id="accident-modal-vehicles">Sedan VS SUV</p>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; background: rgba(255, 255, 255, 0.02); border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 12px 16px;">
+                    <div>
+                        <span style="font-size: 11px; color: var(--text-dark); text-transform: uppercase; display: block;">Impact Severity Score</span>
+                        <strong id="accident-modal-severity" style="font-size: 18px; color: var(--color-danger); font-family: var(--font-heading);">87% Severity</strong>
+                    </div>
+                    <span id="accident-modal-status-badge" style="background: rgba(239, 68, 68, 0.1); color: var(--color-danger); border: 1px solid rgba(239,68,68,0.2); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 4px;">PENDING DISPATCH</span>
+                </div>
+                <div class="challan-actions">
+                    <button class="btn-secondary" onclick="closeAccidentImageModal()">Close Proof</button>
+                    <button class="btn-danger" id="btn-modal-dispatch" onclick="dispatchFromModal()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                        Dispatch Responders
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: DISPATCH EMERGENCY SERVICES SUCCESS MODAL -->
+    <div class="modal-overlay" id="dispatch-success-modal">
+        <div class="dispatch-modal">
+            <div class="dispatch-success-icon">
+                <svg viewBox="0 0 24 24" stroke-width="2.5">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <h4>Emergency Services Dispatched</h4>
+            <p id="dispatch-modal-message">Police unit (P-42) and Medical Ambulance (A-09) have been successfully routed to Junction 4 (Main St & Broad St). GPS telemetry dispatched. Junction 4 signals shifted to safety flash configuration.</p>
+            <button class="btn-primary" onclick="closeDispatchModal()" style="margin: 0 auto; display: block;">Acknowledge Alerts</button>
+        </div>
+    </div>
+
+    <!-- MODAL 4: FINES BREAKDOWN DETAILS MODAL -->
+    <div class="modal-overlay" id="fines-breakdown-modal">
+        <div class="challan-ticket-card" style="border-color: rgba(6, 182, 212, 0.4); box-shadow: 0 24px 64px rgba(0,0,0,0.6), 0 0 30px rgba(6, 182, 212, 0.2);">
+            <div class="challan-header" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.15), rgba(13, 20, 38, 0.8)); border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                <div class="challan-logo">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" stroke-width="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <div>
+                        <h4 style="color: var(--color-primary); margin: 0; font-size: 14px;">Enforced Fines Audit</h4>
+                        <span style="color: var(--text-muted); font-size: 9px; text-transform: uppercase;">MUNICIPAL FINANCE TELEMETRY</span>
+                    </div>
+                </div>
+                <div class="challan-badge" style="background: var(--color-primary); color: #000; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px;">Audit Report</div>
+            </div>
+            <div class="challan-body" style="padding: 20px;">
+                <div style="text-align: center; margin-bottom: 20px; padding: 14px; background: rgba(255, 255, 255, 0.02); border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 8px;">
+                    <span style="font-size: 11px; color: #94a3b8; text-transform: uppercase; display: block; margin-bottom: 2px;">Total Enforced Fines</span>
+                    <strong id="fines-audit-total" style="font-size: 28px; color: var(--color-primary); font-family: monospace;">0 INR</strong>
+                </div>
+
+                <h4 style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 10px; letter-spacing: 0.5px;">Breakdown by Offense Type</h4>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.15); border-radius: 6px;">
+                        <div>
+                            <span style="font-weight: 700; color: var(--color-danger); display: block; font-size: 12px;">🏎️ Speeding Violations</span>
+                            <span id="fines-audit-speeding-count" style="font-size: 10px; color: #64748b;">0 incidents caught</span>
+                        </div>
+                        <strong id="fines-audit-speeding-amount" style="font-size: 14px; color: var(--color-danger); font-family: monospace;">0 INR</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.15); border-radius: 6px;">
+                        <div>
+                            <span style="font-weight: 700; color: var(--color-warning); display: block; font-size: 12px;">🚦 Red Light Running</span>
+                            <span id="fines-audit-redlight-count" style="font-size: 10px; color: #64748b;">0 incidents caught</span>
+                        </div>
+                        <strong id="fines-audit-redlight-amount" style="font-size: 14px; color: var(--color-warning); font-family: monospace;">0 INR</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.15); border-radius: 6px;">
+                        <div>
+                            <span style="font-weight: 700; color: #a78bfa; display: block; font-size: 12px;">🪖 No Helmet Offenses</span>
+                            <span id="fines-audit-nohelmet-count" style="font-size: 10px; color: #64748b;">0 incidents caught</span>
+                        </div>
+                        <strong id="fines-audit-nohelmet-amount" style="font-size: 14px; color: #a78bfa; font-family: monospace;">0 INR</strong>
+                    </div>
+                </div>
+
+                <div class="challan-actions" style="margin-top: 20px; display: flex; justify-content: center;">
+                    <button class="btn-primary" onclick="closeFinesBreakdownModal()" style="padding: 8px 20px; font-size: 12px;">Close Audit Details</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Logic File Link -->
+    <script src="app.js"></script>
+</body>
+</html>
