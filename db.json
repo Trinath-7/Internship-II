@@ -1,10 +1,127 @@
 {
   "kpis": {
-    "fines": 138250,
-    "violations": 194,
-    "accidents": 3
+    "fines": 145250,
+    "violations": 207,
+    "accidents": 10
   },
   "violations": [
+    {
+      "id": "CH-80124",
+      "timestamp": "3:09:14 PM",
+      "plate": "TS 04 HP 1161",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-39174",
+      "timestamp": "2:16:17 PM",
+      "plate": "TS 04 BJ 7908",
+      "type": "speeding",
+      "value": "85 km/h",
+      "fine": 1000,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-56569",
+      "timestamp": "2:09:40 PM",
+      "plate": "TS 05 RE 9309",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-15523",
+      "timestamp": "2:09:23 PM",
+      "plate": "TS 04 EI 7667",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-61799",
+      "timestamp": "2:08:58 PM",
+      "plate": "TS 04 TT 3849",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-36077",
+      "timestamp": "1:46:57 PM",
+      "plate": "TS 02 TF 8086",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-67023",
+      "timestamp": "12:31:10 PM",
+      "plate": "TS 09 HQ 8631",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-45021",
+      "timestamp": "11:54:39 AM",
+      "plate": "TS 09 CB 7819",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-62424",
+      "timestamp": "11:53:17 AM",
+      "plate": "TS 04 CB 2188",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-18704",
+      "timestamp": "11:53:06 AM",
+      "plate": "TS 04 ZJ 4815",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-98482",
+      "timestamp": "11:52:18 AM",
+      "plate": "TS 09 ZF 3636",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-90182",
+      "timestamp": "11:51:55 AM",
+      "plate": "TS 01 EY 1536",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
+    {
+      "id": "CH-15727",
+      "timestamp": "11:51:53 AM",
+      "plate": "TS 08 PM 7122",
+      "type": "nohelmet",
+      "value": "No Helmet",
+      "fine": 500,
+      "status": "PENDING"
+    },
     {
       "id": "CH-89509",
       "timestamp": "2:39:53 PM",
@@ -1784,6 +1901,69 @@
   ],
   "accidents": [
     {
+      "id": "ACC-38",
+      "junction": "Junction 4 (Main St & Broad St)",
+      "timestamp": "2:16:35 pm",
+      "severity": 87,
+      "vehicles": "Sedan VS SUV",
+      "status": "PENDING OPERATOR",
+      "imageUrl": "accident_jn4.png"
+    },
+    {
+      "id": "ACC-29",
+      "junction": "Junction 4 (Main St & Broad St)",
+      "timestamp": "1:53:30 pm",
+      "severity": 87,
+      "vehicles": "Sedan VS SUV",
+      "status": "PENDING OPERATOR",
+      "imageUrl": "accident_jn4.png"
+    },
+    {
+      "id": "ACC-40",
+      "junction": "Junction 4 (Main St & Broad St)",
+      "timestamp": "1:53:20 pm",
+      "severity": 87,
+      "vehicles": "Sedan VS SUV",
+      "status": "PENDING OPERATOR",
+      "imageUrl": "accident_jn4.png"
+    },
+    {
+      "id": "ACC-66",
+      "junction": "Junction 4 (Main St & Broad St)",
+      "timestamp": "1:53:12 pm",
+      "severity": 87,
+      "vehicles": "Sedan VS SUV",
+      "status": "PENDING OPERATOR",
+      "imageUrl": "accident_jn4.png"
+    },
+    {
+      "id": "ACC-69",
+      "junction": "Junction 4 (Main St & Broad St)",
+      "timestamp": "1:53:09 pm",
+      "severity": 87,
+      "vehicles": "Sedan VS SUV",
+      "status": "PENDING OPERATOR",
+      "imageUrl": "accident_jn4.png"
+    },
+    {
+      "id": "ACC-88",
+      "junction": "Junction 4 (Main St & Broad St)",
+      "timestamp": "1:53:00 pm",
+      "severity": 87,
+      "vehicles": "Sedan VS SUV",
+      "status": "PENDING OPERATOR",
+      "imageUrl": "accident_jn4.png"
+    },
+    {
+      "id": "ACC-66",
+      "junction": "Junction 4 (Main St & Broad St)",
+      "timestamp": "12:31:17 pm",
+      "severity": 87,
+      "vehicles": "Sedan VS SUV",
+      "status": "PENDING OPERATOR",
+      "imageUrl": "accident_jn4.png"
+    },
+    {
       "id": "ACC-01",
       "junction": "Junction 4 (Main St & Broad St)",
       "timestamp": "12:15:30 PM",
@@ -1812,6 +1992,16 @@
     }
   ],
   "clips": [
+    {
+      "id": "CLIP-70091",
+      "timestamp": "2:17:31 pm",
+      "incidentId": "CH-59952",
+      "type": "speeding",
+      "plate": "TS 11 VG 5275",
+      "severity": null,
+      "camera": "CAM101",
+      "filename": "TraffiVision_SPEEDING_CH-59952.webm"
+    },
     {
       "id": "CLIP-55713",
       "timestamp": "2:39:30 pm",

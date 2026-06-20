@@ -443,15 +443,15 @@ async function triggerAccidentState(junction, severity, vehiclesInvolved) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ junction, severity, vehicles: vehiclesInvolved })
         });
-        if (res.ok) {
-            const banner = document.getElementById('global-accident-banner');
-            const details = document.getElementById('accident-banner-details');
-            if (banner && details) {
-                banner.classList.add('active-banner');
-                details.textContent = `${junction} • Severity: ${severity}% • ${vehiclesInvolved} • Active Lane Blockage`;
-            }
-            await loadSystemState();
+        if (!res.ok) throw new Error('API error: ' + res.status);
+        
+        const banner = document.getElementById('global-accident-banner');
+        const details = document.getElementById('accident-banner-details');
+        if (banner && details) {
+            banner.classList.add('active-banner');
+            details.textContent = `${junction} • Severity: ${severity}% • ${vehiclesInvolved} • Active Lane Blockage`;
         }
+        await loadSystemState();
     } catch (err) {
         console.error("Error logging accident to backend:", err);
         totalAccidents++;
@@ -755,6 +755,7 @@ function triggerManualViolation(type) {
 }
 
 function triggerManualAccident() {
+    selectCamera(1); // Force switch to Junction 4 (Northbound) where the animation layout is designed
     isAccidentActive = true;
     vehicles = []; // Clear for clean demo collision
     
